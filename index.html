@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prime Editor</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --panel:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:rgba(15,23,42,.12);
+      --shadow: 0 10px 30px rgba(2,6,23,.10);
+      --accent:#2563eb;
+      --accent2:#1e40af;
+      --danger-bg: rgba(220, 38, 38, .12);
+      --danger-border: rgba(220, 38, 38, .24);
+      --danger-text: #991b1b;
+      --warn-bg: rgba(245, 158, 11, .14);
+      --warn-border: rgba(245, 158, 11, .28);
+      --warn-text: #92400e;
+    }
+    [data-theme="dark"]{
+      scrollbar-color: rgba(230,231,234,.35) transparent;
+      scrollbar-width: thin;
+      --bg:#0f1115;
+      --panel:#161a20;
+      --text:#e6e7ea;
+      --muted:#9aa0aa;
+      --border:rgba(230,231,234,.12);
+      --shadow: 0 12px 35px rgba(0,0,0,.45);
+      --accent:#4f7cff;
+      --accent2:#3b5fcc;
+      --danger-bg: rgba(248, 113, 113, .14);
+      --danger-border: rgba(248, 113, 113, .24);
+      --danger-text: #fecaca;
+      --warn-bg: rgba(251, 191, 36, .14);
+      --warn-border: rgba(251, 191, 36, .22);
+      --warn-text: #fde68a;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-weight:400;
+      letter-spacing:0;
+      background:var(--bg);
+      color:var(--text);
+      height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      background: rgba(0,0,0,0);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border);
+    }
+
+    .topbar{
+      display:flex;
+      gap:18px;
+      align-items:center;
+      padding:12px 14px;
+      max-width:1400px;
+      margin:0 auto;
+      flex-wrap:wrap;
+    }
+
+    .brand{ font-weight:800; letter-spacing:.2px; white-space:nowrap; }
+    .group{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+    .pillset{
+      display:flex;
+      gap:6px;
+      padding:6px;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:999px;
+      box-shadow:var(--shadow);
+      flex-wrap:wrap;
+    }
+
+    .btn{
+      transition: background .15s ease, color .15s ease, opacity .15s ease;
+      border:1px solid transparent;
+      background:transparent;
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      font-size:13px;
+      line-height:1;
+      user-select:none;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .btn:hover{ background: rgba(2,6,23,.06); }
+    [data-theme="dark"] .btn:hover{ background: rgba(229,231,235,.08); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{ background:var(--accent); color:white; }
+    .btn.primary:hover{ background:var(--accent2); }
+    .btn.tiny{ padding:7px 9px; font-size:12px; }
+    .btn.selected{
+      background: rgba(37,99,235,.12);
+      border-color: rgba(37,99,235,.22);
+    }
+    [data-theme="dark"] .btn.selected{
+      background: rgba(96,165,250,.14);
+      border-color: rgba(96,165,250,.22);
+    }
+
+    .sep{ width:1px; height:26px; background:var(--border); margin:0 6px; }
+
+    main{
+      flex:1;
+      display:grid;
+      --c1: 1.15fr;
+      --c2: 0.85fr;
+      grid-template-columns: var(--c1) 10px var(--c2);
+      gap:0;
+      padding:12px;
+      max-width:1400px;
+      margin:0 auto;
+      width:100%;
+      min-height:0;
+    }
+
+    .gutter{
+      cursor: col-resize;
+      user-select:none;
+      background: transparent;
+      position: relative;
+    }
+    .gutter::before{
+      content:"";
+      position:absolute;
+      left:50%;
+      top:10px;
+      bottom:10px;
+      width:2px;
+      transform: translateX(-50%);
+      background:var(--border);
+      border-radius:999px;
+      opacity:.75;
+    }
+    .gutter:hover::before{ opacity:1; }
+
+    .panel{
+      transition: opacity .18s ease, box-shadow .18s ease;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:16px;
+      box-shadow:0 6px 18px rgba(2,6,23,.08);
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+    section[aria-label="Prime view"]{ box-shadow: 0 10px 30px rgba(2,6,23,.14); }
+
+    .panel h2{
+      margin:0;
+      font-size:13px;
+      letter-spacing:.2px;
+      color:var(--muted);
+      padding:12px 12px 10px;
+      border-bottom:1px solid var(--border);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .help{ font-size:12px; color:var(--muted); }
+
+    textarea{
+      width:100%;
+      height:100%;
+      border:0;
+      outline:none;
+      padding:12px;
+      font: inherit;
+      font-weight:400;
+      background:transparent;
+      color:var(--text);
+      line-height:1.55;
+      letter-spacing:0;
+      white-space: pre-wrap;
+      font-size: var(--fsize, 16px);
+      overflow-y: scroll;
+      overflow-x: hidden;
+      resize:none;
+    }
+
+    .editor-wrap{ flex:1; min-height:0; }
+
+    .prime-view{
+      flex:1;
+      min-height:220px;
+      padding:12px;
+      font: inherit;
+      font-weight:400;
+      letter-spacing:0;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      line-height:1.55;
+      white-space: pre-wrap;
+      font-size: var(--fsize, 16px);
+    }
+
+    .token, .plain, .space{
+      white-space: pre-wrap;
+      font: inherit;
+    }
+
+    mark.violation{
+      display:inline;
+      padding:1px 3px;
+      margin:0 1px;
+      border-radius:8px;
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      box-shadow: inset 0 0 0 1px var(--danger-border);
+    }
+
+    mark.violation.warn{
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      box-shadow: inset 0 0 0 1px var(--warn-border);
+    }
+
+    .sidebar{
+      padding:12px;
+      overflow:auto;
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      min-height:0;
+    }
+
+    .fieldlabel{ font-size:12px; color:var(--muted); margin-top:4px; }
+
+    .box{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px;
+      background: rgba(2,6,23,.03);
+    }
+    [data-theme="dark"] .box{ background: rgba(229,231,235,.04); }
+
+    .statline{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      font-size:13px;
+      line-height:1.4;
+      padding:8px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .statline:last-child{ border-bottom:0; }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+
+    .item{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px;
+      background: transparent;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:flex-start;
+    }
+
+    button.item{
+      width:100%;
+      text-align:left;
+      color:inherit;
+      font: inherit;
+      cursor:pointer;
+    }
+
+    button.item:hover{
+      background: rgba(2,6,23,.03);
+    }
+    [data-theme="dark"] button.item:hover{
+      background: rgba(229,231,235,.04);
+    }
+
+    button.item:focus-visible{
+      outline:2px solid rgba(37,99,235,.35);
+      outline-offset:2px;
+    }
+
+    .item .left{
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+
+    .item .term{
+      font-size:14px;
+      font-weight:700;
+      line-height:1.2;
+      word-break:break-word;
+    }
+
+    .item .meta{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    .pill{
+      flex:0 0 auto;
+      font-size:11px;
+      line-height:1;
+      padding:7px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted);
+      background: rgba(2,6,23,.03);
+    }
+    [data-theme="dark"] .pill{ background: rgba(229,231,235,.04); }
+
+    .pill.danger{
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .pill.warn{
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .empty{
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.45;
+      border:1px dashed var(--border);
+      border-radius:12px;
+      padding:12px;
+    }
+
+    .prime-paragraph{
+      border:1px solid transparent;
+      border-radius:12px;
+      padding:10px 12px;
+      margin:0 0 10px 0;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .prime-paragraph:last-child{ margin-bottom:0; }
+    .prime-paragraph.band-low{ background: rgba(37,99,235,.06); border-color: rgba(37,99,235,.12); }
+    .prime-paragraph.band-typical{ background: rgba(2,6,23,.03); border-color: rgba(15,23,42,.08); }
+    .prime-paragraph.band-high{ background: rgba(245,158,11,.10); border-color: rgba(245,158,11,.20); }
+    .prime-paragraph.band-very-high{ background: rgba(220,38,38,.08); border-color: rgba(220,38,38,.18); }
+    [data-theme="dark"] .prime-paragraph.band-low{ background: rgba(79,124,255,.10); border-color: rgba(79,124,255,.18); }
+    [data-theme="dark"] .prime-paragraph.band-typical{ background: rgba(229,231,235,.03); border-color: rgba(230,231,234,.08); }
+    [data-theme="dark"] .prime-paragraph.band-high{ background: rgba(251,191,36,.10); border-color: rgba(251,191,36,.18); }
+    [data-theme="dark"] .prime-paragraph.band-very-high{ background: rgba(248,113,113,.10); border-color: rgba(248,113,113,.18); }
+
+    .paragraph-meta{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin:0 0 8px 0;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .paragraph-label{ font-weight:700; letter-spacing:.1px; }
+    .paragraph-stats{ text-align:right; }
+
+    footer{
+      border-top:1px solid var(--border);
+      background: rgba(0,0,0,0);
+      backdrop-filter: blur(10px);
+    }
+
+    .bottombar{
+      max-width:1400px;
+      margin:0 auto;
+      padding:10px 14px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .counts{ font-size:13px; color:var(--muted); }
+    .counts .score-rate,
+    .counts .score-label{
+      font-weight:800;
+      letter-spacing:.01em;
+    }
+    .counts .score-rate.band-low,
+    .counts .score-label.band-low{
+      color: rgba(37,99,235,.92);
+    }
+    .counts .score-rate.band-typical,
+    .counts .score-label.band-typical{
+      color: rgba(100,116,139,.96);
+    }
+    .counts .score-rate.band-high,
+    .counts .score-label.band-high{
+      color: rgba(180,83,9,.96);
+    }
+    .counts .score-rate.band-very-high,
+    .counts .score-label.band-very-high{
+      color: rgba(185,28,28,.96);
+    }
+    [data-theme="dark"] .counts .score-rate.band-low,
+    [data-theme="dark"] .counts .score-label.band-low{
+      color: rgba(147,197,253,.96);
+    }
+    [data-theme="dark"] .counts .score-rate.band-typical,
+    [data-theme="dark"] .counts .score-label.band-typical{
+      color: rgba(203,213,225,.96);
+    }
+    [data-theme="dark"] .counts .score-rate.band-high,
+    [data-theme="dark"] .counts .score-label.band-high{
+      color: rgba(253,224,71,.96);
+    }
+    [data-theme="dark"] .counts .score-rate.band-very-high,
+    [data-theme="dark"] .counts .score-label.band-very-high{
+      color: rgba(252,165,165,.96);
+    }
+
+    .toast{
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,.85);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+    [data-theme="dark"] .toast{ background: rgba(15,27,51,.88); }
+    .toast.show{ opacity: 1; }
+
+    *::-webkit-scrollbar{ width:10px; height:10px; }
+    *::-webkit-scrollbar-track{ background:transparent; }
+    *::-webkit-scrollbar-thumb{
+      background-color: rgba(120,120,130,.35);
+      border-radius:999px;
+      border:3px solid transparent;
+      background-clip: content-box;
+    }
+    [data-theme="dark"] *::-webkit-scrollbar-thumb{ background-color: rgba(200,200,210,.35); }
+
+    @media (max-width: 1100px){
+      main{ grid-template-columns: 1fr; }
+      .gutter{ display:none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar" style="gap:22px;">
+      <div class="brand">Prime Editor</div>
+
+      <div class="pillset" role="group" aria-label="Highlight mode">
+        <button class="btn tiny selected" id="toggleContractions">Flag contractions</button>
+        <button class="btn tiny selected" id="toggleLinking">Flag linking forms</button>
+        <button class="btn tiny selected" id="toggleAux">Flag auxiliary forms</button>
+      </div>
+
+      <div class="sep" aria-hidden="true"></div>
+
+      <div class="pillset" role="group" aria-label="Density controls">
+        <button class="btn tiny selected" id="toggleDensity">Paragraph density</button>
+      </div>
+
+      <div class="sep" aria-hidden="true"></div>
+
+      <div class="group" aria-label="View controls">
+        <button id="smaller" class="btn tiny" title="Smaller text">A−</button>
+        <button id="larger" class="btn tiny" title="Larger text">A+</button>
+        <button id="toggleTheme" class="btn tiny" title="Toggle light/dark">🌙 / ☀️</button>
+      </div>
+
+      <div class="sep" aria-hidden="true"></div>
+
+      <div class="group" aria-label="Actions">
+        <button id="resetLayout" class="btn tiny" style="opacity:.75;" title="Reset pane sizes">Reset layout</button>
+      </div>
+
+      <div style="flex:1"></div>
+      <div class="help" style="opacity:.65;">Paste text on the left. Prime Editor flags forms of “to be.”</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Draft text">
+      <h2>
+        <span>Draft</span>
+        <span class="help">Edit freely; the analysis updates live.</span>
+      </h2>
+      <div class="editor-wrap">
+        <textarea id="draft" spellcheck="true" placeholder="Paste your draft here…"></textarea>
+      </div>
+    </section>
+
+    <div class="gutter" data-gutter="middle" title="Drag to resize panes"></div>
+
+    <section class="panel" aria-label="Prime view">
+      <h2>
+        <span>Prime view</span>
+        <span class="help" id="primeSummary">No flagged terms yet</span>
+      </h2>
+      <div class="prime-view" id="primeView" tabindex="0" aria-label="Highlighted E-Prime analysis"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="bottombar">
+      <div class="counts" id="counts">Words: 0 • Characters: 0 • Flagged: 0</div>
+      <div class="group">
+        <button id="copyText" class="btn primary" title="Copy clean text only">Copy text</button>
+        <button id="copyMarkup" class="btn" title="Copy text with flagged terms marked up">Copy text with markup</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const state = {
+      fontSize: 16,
+      includeContractions: true,
+      includeLinking: true,
+      includeAuxiliary: true,
+      showDensity: true
+    };
+
+    const els = {
+      draft: document.getElementById('draft'),
+      primeView: document.getElementById('primeView'),
+      counts: document.getElementById('counts'),
+      primeSummary: document.getElementById('primeSummary'),
+      smaller: document.getElementById('smaller'),
+      larger: document.getElementById('larger'),
+      toggleTheme: document.getElementById('toggleTheme'),
+      toggleContractions: document.getElementById('toggleContractions'),
+      toggleLinking: document.getElementById('toggleLinking'),
+      toggleAux: document.getElementById('toggleAux'),
+      copyText: document.getElementById('copyText'),
+      copyMarkup: document.getElementById('copyMarkup'),
+      toast: document.getElementById('toast'),
+      resetLayout: document.getElementById('resetLayout'),
+      toggleDensity: document.getElementById('toggleDensity')
+    };
+
+    const EXACT_FORMS = new Map([
+      ['am', 'linking'],
+      ['is', 'linking'],
+      ['are', 'linking'],
+      ['was', 'linking'],
+      ['were', 'linking'],
+      ['be', 'auxiliary'],
+      ['being', 'auxiliary'],
+      ['been', 'auxiliary']
+    ]);
+
+    const CONTRACTIONS = new Map([
+      ["i'm", 'contraction'],
+      ["you're", 'contraction'],
+      ["we're", 'contraction'],
+      ["they're", 'contraction'],
+      ["he's", 'contraction'],
+      ["she's", 'contraction'],
+      ["it's", 'contraction'],
+      ["that's", 'contraction'],
+      ["there's", 'contraction'],
+      ["here's", 'contraction'],
+      ["what's", 'contraction'],
+      ["who's", 'contraction'],
+      ["where's", 'contraction'],
+      ["when's", 'contraction'],
+      ["why's", 'contraction'],
+      ["how's", 'contraction']
+    ]);
+
+    function showToast(msg){
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 1200);
+    }
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+    function setTheme(theme){
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('pe_theme', theme);
+    }
+
+    const storedTheme = localStorage.getItem('pe_theme');
+    if(storedTheme) setTheme(storedTheme);
+
+    function setFontSize(sz){
+      state.fontSize = clamp(sz, 12, 24);
+      localStorage.setItem('pe_font', String(state.fontSize));
+      render();
+    }
+
+    const storedFont = Number(localStorage.getItem('pe_font'));
+    if(Number.isFinite(storedFont) && storedFont) state.fontSize = clamp(storedFont, 12, 24);
+
+    function isWordChar(ch){
+      if(!ch) return false;
+      const c = ch.charCodeAt(0);
+      return (
+        (c >= 48 && c <= 57) ||
+        (c >= 65 && c <= 90) ||
+        (c >= 97 && c <= 122) ||
+        ch === '_' || ch === '’' || ch === "'" || ch === '-'
+      );
+    }
+
+    function tokenize(text){
+      const out = [];
+      let i = 0;
+      while(i < text.length){
+        if(isWordChar(text[i])){
+          const start = i;
+          i++;
+          while(i < text.length && isWordChar(text[i])) i++;
+          out.push({ type: 'word', text: text.slice(start, i) });
+        } else {
+          const start = i;
+          i++;
+          while(i < text.length && !isWordChar(text[i])) i++;
+          out.push({ type: 'space', text: text.slice(start, i) });
+        }
+      }
+      return out;
+    }
+
+    function countWords(text){
+      const tokens = tokenize(text);
+      let count = 0;
+      for(const token of tokens){
+        if(token.type === 'word' && /[A-Za-z0-9]/.test(token.text)) count++;
+      }
+      return count;
+    }
+
+    function getTokenCategory(word){
+      const normalized = word.toLowerCase().replace(/[’]/g, "'");
+      if(state.includeContractions && CONTRACTIONS.has(normalized)) return CONTRACTIONS.get(normalized);
+      if(EXACT_FORMS.has(normalized)){
+        const category = EXACT_FORMS.get(normalized);
+        if(category === 'linking' && state.includeLinking) return category;
+        if(category === 'auxiliary' && state.includeAuxiliary) return category;
+      }
+      return null;
+    }
+
+    function analyzeText(text){
+      const tokens = tokenize(text);
+      const flagged = [];
+      const rendered = [];
+
+      for(let i = 0; i < tokens.length; i++){
+        const token = tokens[i];
+        if(token.type !== 'word'){
+          rendered.push({ type: 'plain', text: token.text });
+          continue;
+        }
+
+        const category = getTokenCategory(token.text);
+        if(category){
+          flagged.push({
+            word: token.text,
+            category,
+            index: flagged.length + 1
+          });
+          rendered.push({ type: 'flag', text: token.text, category, index: flagged.length });
+        } else {
+          rendered.push({ type: 'plain', text: token.text });
+        }
+      }
+
+      return { tokens: rendered, flagged };
+    }
+
+    function splitParagraphs(text){
+      if(!text.trim()) return [];
+      return text.split('\n\n');
+    }
+
+    function bandForRate(rate, words){
+      if(words < 25) return 'typical';
+      if(rate < 0.02) return 'low';
+      if(rate < 0.05) return 'typical';
+      if(rate < 0.08) return 'high';
+      return 'very-high';
+    }
+
+    function bandLabel(band){
+      if(band === 'low') return 'Below typical';
+      if(band === 'typical') return 'Around typical';
+      if(band === 'high') return 'Above typical';
+      if(band === 'very-high') return 'Much above typical';
+      return '—';
+    }
+
+    function analyzeParagraphs(text){
+      return splitParagraphs(text).map((paragraph, idx) => {
+        const analysis = analyzeText(paragraph);
+        const words = countWords(paragraph);
+        const flaggedCount = analysis.flagged.length;
+        const rate = words ? flaggedCount / words : 0;
+        const band = bandForRate(rate, words);
+        return {
+          index: idx,
+          text: paragraph,
+          words,
+          flaggedCount,
+          rate,
+          band,
+          analysis
+        };
+      });
+    }
+
+    function categoryLabel(category){
+      if(category === 'contraction') return 'Contraction';
+      if(category === 'linking') return 'Finite form';
+      if(category === 'auxiliary') return 'Non-finite form';
+      return 'Flag';
+    }
+
+    function categoryClass(category){
+      return category === 'contraction' ? 'warn' : '';
+    }
+
+    function buildSummary(flagged, text){
+      const words = countWords(text);
+      const chars = text.length;
+      const flaggedCount = flagged.length;
+      const rate = words ? flaggedCount / words : 0;
+      const band = bandForRate(rate, words);
+      const pct = (rate * 100).toFixed(1) + '%';
+      const label = bandLabel(band);
+
+      els.counts.innerHTML = 'Words: ' + words + ' • Characters: ' + chars + ' • Flagged: ' + flaggedCount + ' • Prime score: <span class="score-rate band-' + band + '">' + pct + '</span> • <span class="score-label band-' + band + '">' + label + '</span>';
+
+      if(flaggedCount === 0){
+        els.primeSummary.textContent = 'No flagged terms';
+      } else if(flaggedCount === 1){
+        els.primeSummary.textContent = '1 flagged term';
+      } else {
+        els.primeSummary.textContent = flaggedCount + ' flagged terms';
+      }
+    }
+
+    function scrollToParagraph(index){
+      const target = els.primeView.querySelector('[data-paragraph-index="' + index + '"]');
+      if(!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function buildSidebar(flagged, paragraphs){
+      const byWord = new Map();
+      for(const item of flagged){
+        const key = item.word.toLowerCase();
+        if(!byWord.has(key)) byWord.set(key, { word: item.word, count: 0, category: item.category });
+        byWord.get(key).count++;
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'sidebar';
+
+      const stats = document.createElement('div');
+      stats.className = 'box';
+      const heading = document.createElement('div');
+      heading.className = 'fieldlabel';
+      heading.textContent = 'Overview';
+      stats.appendChild(heading);
+
+      const corpusHint = document.createElement('div');
+      corpusHint.className = 'help';
+      corpusHint.style.margin = '6px 0 10px 0';
+      corpusHint.textContent = 'Density bands use an approximate baseline of about 3.6–3.7 “be” forms per 100 words.';
+      stats.appendChild(corpusHint);
+
+      const items = [
+        ['Flagged terms', String(flagged.length)],
+        ['Unique forms', String(byWord.size)],
+        ['Contractions', String(flagged.filter(x => x.category === 'contraction').length)],
+        ['Finite forms', String(flagged.filter(x => x.category === 'linking').length)],
+        ['Non-finite forms', String(flagged.filter(x => x.category === 'auxiliary').length)]
+      ];
+      for(const pair of items){
+        const row = document.createElement('div');
+        row.className = 'statline';
+        const left = document.createElement('span');
+        left.textContent = pair[0];
+        const right = document.createElement('strong');
+        right.textContent = pair[1];
+        row.appendChild(left);
+        row.appendChild(right);
+        stats.appendChild(row);
+      }
+      wrapper.appendChild(stats);
+
+      const densityBox = document.createElement('div');
+      densityBox.className = 'box';
+      const densityLabel = document.createElement('div');
+      densityLabel.className = 'fieldlabel';
+      densityLabel.textContent = 'Paragraph density';
+      densityBox.appendChild(densityLabel);
+
+      if(!paragraphs.length){
+        const emptyDensity = document.createElement('div');
+        emptyDensity.className = 'empty';
+        emptyDensity.textContent = 'Add a few paragraphs to compare “to be” density against the baseline.';
+        densityBox.appendChild(emptyDensity);
+      } else {
+        const densityList = document.createElement('div');
+        densityList.className = 'list';
+        paragraphs.forEach(paragraph => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'item';
+          item.title = 'Jump to Paragraph ' + (paragraph.index + 1);
+          item.setAttribute('aria-label', 'Jump to Paragraph ' + (paragraph.index + 1));
+          item.addEventListener('click', () => scrollToParagraph(paragraph.index));
+
+          const left = document.createElement('div');
+          left.className = 'left';
+
+          const term = document.createElement('div');
+          term.className = 'term';
+          term.textContent = 'Paragraph ' + (paragraph.index + 1);
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = paragraph.flaggedCount + ' flagged in ' + paragraph.words + ' words • ' + (paragraph.rate * 100).toFixed(1) + '%';
+
+          left.appendChild(term);
+          left.appendChild(meta);
+
+          const badge = document.createElement('div');
+          badge.className = 'pill ' + (paragraph.band === 'high' ? 'warn' : paragraph.band === 'very-high' ? 'danger' : '');
+          badge.textContent = bandLabel(paragraph.band);
+
+          item.appendChild(left);
+          item.appendChild(badge);
+          densityList.appendChild(item);
+        });
+        densityBox.appendChild(densityList);
+      }
+      wrapper.appendChild(densityBox);
+
+      const listBox = document.createElement('div');
+      listBox.className = 'box';
+      const listLabel = document.createElement('div');
+      listLabel.className = 'fieldlabel';
+      listLabel.textContent = 'Flagged forms';
+      listBox.appendChild(listLabel);
+
+      if(byWord.size === 0){
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Prime Editor flags forms of “to be,” including selected contractions. Paste text on the left to review it.';
+        listBox.appendChild(empty);
+      } else {
+        const list = document.createElement('div');
+        list.className = 'list';
+        Array.from(byWord.values())
+          .sort((a, b) => b.count - a.count || a.word.localeCompare(b.word))
+          .forEach(entry => {
+            const item = document.createElement('div');
+            item.className = 'item';
+
+            const left = document.createElement('div');
+            left.className = 'left';
+
+            const term = document.createElement('div');
+            term.className = 'term';
+            term.textContent = entry.word;
+
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            meta.textContent = categoryLabel(entry.category) + ' • ' + entry.count + (entry.count === 1 ? ' occurrence' : ' occurrences');
+
+            left.appendChild(term);
+            left.appendChild(meta);
+
+            const badge = document.createElement('div');
+            badge.className = 'pill ' + (entry.category === 'contraction' ? 'warn' : 'danger');
+            badge.textContent = categoryLabel(entry.category);
+
+            item.appendChild(left);
+            item.appendChild(badge);
+            list.appendChild(item);
+          });
+        listBox.appendChild(list);
+      }
+
+      const hint = document.createElement('div');
+      hint.className = 'help';
+      hint.style.marginTop = '10px';
+      hint.textContent = 'E-Prime practice commonly removes forms of “to be.” This tool flags those forms; it does not automatically rewrite them.';
+      listBox.appendChild(hint);
+      wrapper.appendChild(listBox);
+      return wrapper;
+    }
+
+    function render(){
+      document.documentElement.style.setProperty('--fsize', state.fontSize + 'px');
+      const text = els.draft.value;
+      const analysis = analyzeText(text);
+      const paragraphs = analyzeParagraphs(text);
+      buildSummary(analysis.flagged, text);
+
+      els.primeView.innerHTML = '';
+      const content = document.createElement('div');
+
+      if(!paragraphs.length){
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'Paste text on the left to see flagged forms and paragraph density.';
+        content.appendChild(empty);
+      } else {
+        paragraphs.forEach(paragraphData => {
+          const paragraph = document.createElement('div');
+          paragraph.className = 'prime-paragraph' + (state.showDensity ? ' band-' + paragraphData.band : '');
+          paragraph.setAttribute('data-paragraph-index', String(paragraphData.index));
+
+          if(state.showDensity){
+            const meta = document.createElement('div');
+            meta.className = 'paragraph-meta';
+
+            const label = document.createElement('div');
+            label.className = 'paragraph-label';
+            label.textContent = 'Paragraph ' + (paragraphData.index + 1) + ' • ' + bandLabel(paragraphData.band);
+
+            const stats = document.createElement('div');
+            stats.className = 'paragraph-stats';
+            stats.textContent = paragraphData.flaggedCount + ' / ' + paragraphData.words + ' flagged • ' + (paragraphData.rate * 100).toFixed(1) + '%';
+
+            meta.appendChild(label);
+            meta.appendChild(stats);
+            paragraph.appendChild(meta);
+          }
+
+          const paragraphContent = document.createElement('div');
+          for(const token of paragraphData.analysis.tokens){
+            if(token.type === 'flag'){
+              const mark = document.createElement('mark');
+              mark.className = 'violation ' + categoryClass(token.category);
+              mark.title = categoryLabel(token.category);
+              mark.textContent = token.text;
+              paragraphContent.appendChild(mark);
+            } else {
+              paragraphContent.appendChild(document.createTextNode(token.text));
+            }
+          }
+
+          paragraph.appendChild(paragraphContent);
+          content.appendChild(paragraph);
+        });
+      }
+
+      els.primeView.appendChild(content);
+      els.primeView.appendChild(buildSidebar(analysis.flagged, paragraphs));
+    }
+
+    async function copyToClipboard(text, html){
+      try{
+        if(html && navigator.clipboard && window.ClipboardItem){
+          const item = new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([html], { type: 'text/html' })
+          });
+          await navigator.clipboard.write([item]);
+        } else {
+          await navigator.clipboard.writeText(text);
+        }
+        showToast('Copied');
+      } catch {
+        const t = document.createElement('textarea');
+        t.value = text;
+        document.body.appendChild(t);
+        t.select();
+        document.execCommand('copy');
+        document.body.removeChild(t);
+        showToast(html ? 'Copied as plain text' : 'Copied');
+      }
+    }
+
+    function markupWrap(text){
+      return '**' + text + '**';
+    }
+
+    function escapeHtml(text){
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function richMarkupWrap(text){
+      const safe = escapeHtml(text);
+      return '<strong>' + safe + '</strong>';
+    }
+
+    function textWithMarkup(){
+      const tokens = tokenize(els.draft.value);
+      const out = [];
+      for(const token of tokens){
+        if(token.type !== 'word'){
+          out.push(token.text);
+          continue;
+        }
+        const category = getTokenCategory(token.text);
+        out.push(category ? markupWrap(token.text) : token.text);
+      }
+      return out.join('');
+    }
+
+    function htmlWithMarkup(){
+      const tokens = tokenize(els.draft.value);
+      const out = [];
+      for(const token of tokens){
+        if(token.type !== 'word'){
+          const escaped = escapeHtml(token.text);
+          out.push(escaped.replace(/\n/g, '<br>'));
+          continue;
+        }
+        const category = getTokenCategory(token.text);
+        out.push(category ? richMarkupWrap(token.text) : escapeHtml(token.text));
+      }
+      return '<div>' + out.join('') + '</div>';
+    }
+
+    els.draft.addEventListener('input', render);
+    els.toggleTheme.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+    els.smaller.addEventListener('click', () => setFontSize(state.fontSize - 1));
+    els.larger.addEventListener('click', () => setFontSize(state.fontSize + 1));
+
+    els.toggleContractions.addEventListener('click', () => {
+      state.includeContractions = !state.includeContractions;
+      els.toggleContractions.classList.toggle('selected', state.includeContractions);
+      render();
+    });
+
+    els.toggleLinking.addEventListener('click', () => {
+      state.includeLinking = !state.includeLinking;
+      els.toggleLinking.classList.toggle('selected', state.includeLinking);
+      render();
+    });
+
+    els.toggleAux.addEventListener('click', () => {
+      state.includeAuxiliary = !state.includeAuxiliary;
+      els.toggleAux.classList.toggle('selected', state.includeAuxiliary);
+      render();
+    });
+
+    els.toggleDensity.addEventListener('click', () => {
+      state.showDensity = !state.showDensity;
+      els.toggleDensity.classList.toggle('selected', state.showDensity);
+      render();
+    });
+
+    els.copyText.addEventListener('click', () => copyToClipboard(els.draft.value));
+    els.copyMarkup.addEventListener('click', () => {
+      const text = textWithMarkup();
+      const html = htmlWithMarkup();
+      copyToClipboard(text, html);
+    });
+
+    function applyResetLayout({ silent = false } = {}){
+      const main = document.querySelector('main');
+      if(!main) return;
+      const rect = main.getBoundingClientRect();
+      const total = rect.width;
+      const gutter = 10;
+      const usable = Math.max(520, total - gutter);
+      const left = Math.floor(usable * 0.52);
+      const right = usable - left;
+      main.style.setProperty('--c1', left + 'px');
+      main.style.setProperty('--c2', right + 'px');
+      localStorage.removeItem('pe_cols');
+      if(!silent) showToast('Layout reset');
+    }
+
+    els.resetLayout.addEventListener('click', () => applyResetLayout({ silent: false }));
+
+    (function initGutter(){
+      const main = document.querySelector('main');
+      const panels = Array.from(main.querySelectorAll('.panel'));
+      const gutter = main.querySelector('.gutter');
+      if(!main || panels.length < 2 || !gutter) return;
+      localStorage.removeItem('pe_cols');
+
+      function px(n){ return Math.max(280, Math.round(n)) + 'px'; }
+
+      gutter.addEventListener('mousedown', (eStart) => {
+        eStart.preventDefault();
+        const rect = main.getBoundingClientRect();
+        const startX = eStart.clientX;
+        const w1 = panels[0].getBoundingClientRect().width;
+        const w2 = panels[1].getBoundingClientRect().width;
+
+        function move(e){
+          const dx = e.clientX - startX;
+          const maxLeft = rect.width - 280 - 20;
+          const nextLeft = clamp(w1 + dx, 280, maxLeft);
+          const nextRight = clamp(w2 - dx, 280, rect.width - 280 - 20);
+          main.style.setProperty('--c1', px(nextLeft));
+          main.style.setProperty('--c2', px(nextRight));
+        }
+
+        function up(){
+          window.removeEventListener('mousemove', move);
+          window.removeEventListener('mouseup', up);
+          localStorage.setItem('pe_cols', JSON.stringify({
+            c1: getComputedStyle(main).getPropertyValue('--c1').trim(),
+            c2: getComputedStyle(main).getPropertyValue('--c2').trim()
+          }));
+        }
+
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+      });
+    })();
+
+    if(!els.draft.value.trim()){
+      els.draft.value = `This paragraph is deliberately saturated with forms of the verb “to be.” Nearly every sentence is a statement about what something is, what it was, or what it might be. The structure is repetitive and the rhythm is flat. The effect is intentional. The point is that the language is meant to feel static. Ideas are described as important, arguments are presented as obvious, and conclusions are said to be clear. The result is prose that's heavy with declarations rather than actions. It's obvious that the passage is meant to feel dense.
+
+This second paragraph still uses several forms of “to be,” and it's still fairly dense. The explanation is more active, though the language is still somewhat declarative. The goal here is to show what ordinary writing often looks like. A few sentences are built around “is” or “was,” and the effect is noticeable but not overwhelming. Many essays are written this way, and that's why the pattern is familiar to most readers.
+
+In this third paragraph the reliance on “to be” begins to drop. Most sentences describe what people do rather than what things are. Writers describe processes, changes, and decisions. A reader can follow the movement of ideas more easily when verbs carry the weight of the sentence instead of a simple label.
+
+Now the passage switches to strict E‑Prime. This paragraph avoids every form of that verb. Notice how the language relies on motion and observation. Writers describe behavior, evidence, and outcomes. Readers encounter actions instead of categories. The prose moves forward with verbs that show activity and choice.
+
+The fifth paragraph returns to a mixed style. Some sentences still rely on familiar forms such as “is” or “was,” while others emphasize action. Many writers naturally produce this blend. The paragraph illustrates how a few linking verbs can appear without dominating the whole passage.
+
+Finally, this closing paragraph settles into a moderate range. The language includes a small number of “to be” forms, yet most sentences highlight events, choices, and results. When writers notice how often those verbs appear, they gain a useful diagnostic tool. Awareness alone often leads to clearer, more energetic prose.`;
+    }
+
+    render();
+    setTimeout(() => applyResetLayout({ silent: true }), 0);
+  </script>
+</body>
+</html>
