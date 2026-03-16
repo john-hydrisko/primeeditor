@@ -14,4 +14,4 @@ Focus Editor lets you review text at the paragraph, sentence, or word level, dim
 
 ## Use
 Open the tool here:
-https://yourusername.github.io/focus-editor
+https://john-hydrisko.github.io/primeeditor/
